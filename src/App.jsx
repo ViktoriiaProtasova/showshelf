@@ -1,40 +1,92 @@
 import { useEffect, useRef, useState } from 'react'
-import { fetchShows } from './api/tvmaze.js'
+import { fetchShows, searchShows } from './api/tvmaze.js'
+import SearchField from './components/SearchField.jsx'
 import ShowGrid from './components/ShowGrid.jsx'
 
+const SEARCH_DELAY_MS = 400
+
 export default function App() {
-  const [status, setStatus] = useState('loading')
-  const [shows, setShows] = useState([])
+  const [searchText, setSearchText] = useState('')
+  // Kept in memory so that clearing the search shows the catalog at once.
+  const [catalog, setCatalog] = useState(null)
+  // Last finished request: { query, status: 'success' | 'error', shows }.
+  const [outcome, setOutcome] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const mainRef = useRef(null)
 
+  // An empty query means the regular catalog.
+  const query = searchText.trim()
+
+  let status = 'loading'
+  let shows = []
+  if (query === '' && catalog) {
+    status = 'success'
+    shows = catalog
+  } else if (outcome?.query === query) {
+    // An outcome of any other query is stale and must not be shown.
+    status = outcome.status
+    shows = outcome.shows
+  }
+
+  const nothingFound =
+    query !== '' && status === 'success' && shows.length === 0
+
+  // The text differs between the catalog and a search, so that screen readers
+  // announce the switch even when there is no loading state in between.
+  const loadedMessage = query
+    ? `${shows.length} ${shows.length === 1 ? 'show' : 'shows'} found for "${query}"`
+    : 'Shows loaded'
+
   // Changing `attempt` re-runs the request.
   useEffect(() => {
+    if (query === '' && catalog) return
+
     const controller = new AbortController()
+    let timer
 
     async function loadShows() {
       try {
-        const data = await fetchShows(controller.signal)
+        const data = query
+          ? await searchShows(query, controller.signal)
+          : await fetchShows(controller.signal)
         if (controller.signal.aborted) return
-        setShows(data)
-        setStatus('success')
+        if (query) {
+          setOutcome({ query, status: 'success', shows: data })
+        } else {
+          setCatalog(data)
+        }
       } catch (error) {
-        // An aborted request is a cleanup, not a failure.
+        // Only the cleanup below aborts this controller, and that is not a
+        // failure. A timeout leaves it un-aborted and is shown as an error.
         if (controller.signal.aborted) return
         console.error(error)
-        setStatus('error')
+        setOutcome({ query, status: 'error', shows: [] })
       }
     }
 
-    loadShows()
+    if (query) {
+      // Wait for a pause in typing before sending the search request.
+      timer = setTimeout(loadShows, SEARCH_DELAY_MS)
+    } else {
+      loadShows()
+    }
 
-    return () => controller.abort()
-  }, [attempt])
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, attempt, catalog])
+
+  function handleSearchChange(text) {
+    setSearchText(text)
+    // Spaces around the query do not change it, so its results stay valid.
+    if (text.trim() !== query) setOutcome(null)
+  }
 
   function handleRetry() {
     // The retry button is about to unmount, so keep focus on a stable element.
     mainRef.current.focus()
-    setStatus('loading')
+    setOutcome(null)
     setAttempt((current) => current + 1)
   }
 
@@ -51,6 +103,8 @@ export default function App() {
         tabIndex={-1}
         className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6"
       >
+        <SearchField value={searchText} onChange={handleSearchChange} />
+
         {/* Always mounted so screen readers announce changes to its content. */}
         <div role="status">
           {status === 'loading' && (
@@ -62,7 +116,14 @@ export default function App() {
               Loading shows…
             </div>
           )}
-          {status === 'success' && <p className="sr-only">Shows loaded</p>}
+          {status === 'success' && !nothingFound && (
+            <p className="sr-only">{loadedMessage}</p>
+          )}
+          {nothingFound && (
+            <p className="py-24 text-center text-lg wrap-break-word">
+              No shows found for "{query}"
+            </p>
+          )}
         </div>
 
         {status === 'error' && (
@@ -80,7 +141,7 @@ export default function App() {
           </div>
         )}
 
-        {status === 'success' && <ShowGrid shows={shows} />}
+        {status === 'success' && !nothingFound && <ShowGrid shows={shows} />}
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-sm">
