@@ -1,1 +1,4 @@
 @import "tailwindcss";
+
+/* `dark:` follows the theme chosen on the page, not the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

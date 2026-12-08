@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { fetchShows, searchShows } from './api/tvmaze.js'
 import SearchField from './components/SearchField.jsx'
 import ShowGrid from './components/ShowGrid.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
+import useTheme from './hooks/useTheme.js'
 
 const SEARCH_DELAY_MS = 400
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme()
   const [searchText, setSearchText] = useState('')
   // Kept in memory so that clearing the search shows the catalog at once.
   const [catalog, setCatalog] = useState(null)
@@ -91,11 +94,12 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <h1 className="mx-auto max-w-7xl px-4 py-5 text-2xl font-bold sm:px-6">
-          ShowShelf
-        </h1>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <h1 className="text-2xl font-bold">ShowShelf</h1>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </header>
 
       <main
@@ -108,10 +112,10 @@ export default function App() {
         {/* Always mounted so screen readers announce changes to its content. */}
         <div role="status">
           {status === 'loading' && (
-            <div className="flex flex-col items-center gap-4 py-24 text-slate-600">
+            <div className="flex flex-col items-center gap-4 py-24 text-slate-600 dark:text-slate-400">
               <span
                 aria-hidden="true"
-                className="size-10 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600"
+                className="size-10 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600 dark:border-slate-700 dark:border-t-indigo-400"
               />
               Loading shows…
             </div>
@@ -134,7 +138,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleRetry}
-              className="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:focus-visible:outline-indigo-400"
             >
               Try again
             </button>
@@ -144,10 +148,10 @@ export default function App() {
         {status === 'success' && !nothingFound && <ShowGrid shows={shows} />}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 text-center text-sm">
+      <footer className="border-t border-slate-200 bg-white py-5 text-center text-sm dark:border-slate-800 dark:bg-slate-900">
         <a
           href="https://www.tvmaze.com"
-          className="text-indigo-700 underline hover:text-indigo-900"
+          className="text-indigo-700 underline hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-200"
         >
           Data from TVmaze
         </a>

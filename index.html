@@ -9,6 +9,35 @@
     />
     <meta name="description" content="Browse TV shows with data from TVmaze." />
     <title>ShowShelf</title>
+    <script>
+      // Runs before the first paint, so the page never flashes the other theme.
+      // The key and the check of allowed values must match src/hooks/useTheme.js.
+      ;(function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem('showshelf-theme')
+        } catch {
+          // Storage can be blocked by browser settings.
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
+    <style>
+      /* Page background until the main CSS loads: slate-50 and slate-950. */
+      html {
+        color-scheme: light;
+        background-color: oklch(98.4% 0.003 247.858);
+      }
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        background-color: oklch(12.9% 0.042 264.695);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

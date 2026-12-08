@@ -14,7 +14,7 @@ export default function SearchField({ value, onChange }) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         autoComplete="off"
-        className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-500 dark:bg-slate-900 dark:focus-visible:outline-indigo-400"
       />
     </div>
   )
