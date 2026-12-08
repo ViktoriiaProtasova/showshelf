@@ -1,6 +1,6 @@
 import ShowCard from './ShowCard.jsx'
 
-export default function ShowGrid({ shows }) {
+export default function ShowGrid({ shows, onOpen }) {
   return (
     // Safari with VoiceOver drops list semantics when list-style is none.
     <ul
@@ -9,7 +9,7 @@ export default function ShowGrid({ shows }) {
     >
       {shows.map((show) => (
         <li key={show.id}>
-          <ShowCard show={show} />
+          <ShowCard show={show} onOpen={onOpen} />
         </li>
       ))}
     </ul>

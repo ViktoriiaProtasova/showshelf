@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchShows, searchShows } from './api/tvmaze.js'
 import SearchField from './components/SearchField.jsx'
+import ShowDetails from './components/ShowDetails.jsx'
 import ShowGrid from './components/ShowGrid.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import useTheme from './hooks/useTheme.js'
@@ -15,7 +16,10 @@ export default function App() {
   // Last finished request: { query, status: 'success' | 'error', shows }.
   const [outcome, setOutcome] = useState(null)
   const [attempt, setAttempt] = useState(0)
+  // The show in the details dialog, or null when the dialog is closed.
+  const [selectedShow, setSelectedShow] = useState(null)
   const mainRef = useRef(null)
+  const openerRef = useRef(null)
 
   // An empty query means the regular catalog.
   const query = searchText.trim()
@@ -93,6 +97,18 @@ export default function App() {
     setAttempt((current) => current + 1)
   }
 
+  function handleOpenDetails(show, opener) {
+    openerRef.current = opener
+    setSelectedShow(show)
+  }
+
+  function handleCloseDetails() {
+    setSelectedShow(null)
+    // Safari does not focus a clicked button, so the browser cannot be relied
+    // on to return focus to the card.
+    openerRef.current?.focus({ preventScroll: true })
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -145,7 +161,9 @@ export default function App() {
           </div>
         )}
 
-        {status === 'success' && !nothingFound && <ShowGrid shows={shows} />}
+        {status === 'success' && !nothingFound && (
+          <ShowGrid shows={shows} onOpen={handleOpenDetails} />
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-sm dark:border-slate-800 dark:bg-slate-900">
@@ -156,6 +174,10 @@ export default function App() {
           Data from TVmaze
         </a>
       </footer>
+
+      {selectedShow && (
+        <ShowDetails show={selectedShow} onClose={handleCloseDetails} />
+      )}
     </div>
   )
 }
